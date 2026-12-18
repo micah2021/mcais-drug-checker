@@ -1,4 +1,4 @@
-import { checkDrug, normalizeDrugName } from "./checkDrug";
+import { checkDrug, checkRegimen, normalizeDrugName } from "./checkDrug";
 import { INTERACTION_DB } from "../data/interactions";
 
 test("maps brand names to canonical names", () => {
@@ -21,6 +21,13 @@ test("finds canonicalized database regressions", () => {
 test("returns null for unknown pairs and rejects short fragments", () => {
   expect(checkDrug("unknown medicine", "another medicine", INTERACTION_DB)).toBeNull();
   expect(checkDrug("iro", "alc", INTERACTION_DB)).toBeNull();
+});
+
+test("checks a complete regimen and sorts severe results first", () => {
+  const result = checkRegimen(["Flagyl", "Amoxil", "alcohol"], INTERACTION_DB);
+  expect(result.highestSeverity).toBe("Severe");
+  expect(result.interactions[0].s).toBe("Severe");
+  expect(result.notFound.length).toBeGreaterThanOrEqual(0);
 });
 
 test("flags duplicate medicines as moderate duplication risk", () => {

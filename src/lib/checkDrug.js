@@ -47,3 +47,36 @@ export function checkDrug(d1, d2, database) {
 }
 
 export const SEVERITY_ORDER = ["Severe", "Moderate", "Low", "None"];
+
+export function checkRegimen(drugs, database) {
+  const uniqueDrugs = Array.from(new Set(
+    drugs.map(drug => normalizeDrugName(drug)).filter(Boolean)
+  ));
+
+  const interactions = [];
+  const notFound = [];
+
+  for (let firstIndex = 0; firstIndex < uniqueDrugs.length; firstIndex += 1) {
+    for (let secondIndex = firstIndex + 1; secondIndex < uniqueDrugs.length; secondIndex += 1) {
+      const first = uniqueDrugs[firstIndex];
+      const second = uniqueDrugs[secondIndex];
+      const result = checkDrug(first, second, database);
+
+      if (result) {
+        interactions.push({ first, second, ...result });
+      } else {
+        notFound.push({ first, second });
+      }
+    }
+  }
+
+  interactions.sort((left, right) =>
+    SEVERITY_ORDER.indexOf(left.s) - SEVERITY_ORDER.indexOf(right.s)
+  );
+
+  return {
+    interactions,
+    notFound,
+    highestSeverity: interactions.length ? interactions[0].s : "None",
+  };
+}
