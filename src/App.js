@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { PROFESSIONALS } from "./data/professionals";
 import { C, sevColor, sevIcon, waUrl, ts } from "./lib/helpers";
-import { checkRegimen } from "./lib/checkDrug";
+import { checkDrug } from "./lib/checkDrug";
+import { getDrugSuggestions } from "./lib/suggestions";
 import { INTERACTION_DB } from "./data/interactions";
 
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -29,11 +30,11 @@ function initPaystack({email,amount,name,onSuccess}){
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 // SHARED UI COMPONENTS
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-function Inp({label,placeholder,value,onChange,type="text"}){
+function Inp({label,placeholder,value,onChange,type="text",list}){
   return(
     <div style={{marginBottom:12}}>
       {label&&<label style={{fontSize:13,color:C.muted,display:"block",marginBottom:4}}>{label}</label>}
-      <input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}
+      <input type={type} list={list} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}
         style={{width:"100%",padding:"10px 12px",fontSize:14,border:`1px solid ${C.border}`,
           borderRadius:8,outline:"none",background:C.gray,color:C.text,boxSizing:"border-box",fontFamily:"inherit"}}/>
     </div>
@@ -162,104 +163,65 @@ function ProfCard({p,clientName,drug1,drug2,condition}){
 // DRUG CHECKER TAB
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 function DrugTab({user}){
-  const[drugs,setDrugs]=useState(["",""]);
+  const[d1,setD1]=useState(""); const[d2,setD2]=useState("");
   const[cond,setCond]=useState(""); const[cname,setCname]=useState(user?.name||"");
   const[result,setResult]=useState(null); const[checked,setChecked]=useState(false);
 
-  function updateDrug(index,value){
-    setDrugs(current=>current.map((drug,currentIndex)=>currentIndex===index?value:drug));
-  }
-
-  function addDrug(){
-    if(drugs.length<6) setDrugs(current=>[...current,""]);
-  }
-
-  function removeDrug(index){
-    if(drugs.length>2) setDrugs(current=>current.filter((_,currentIndex)=>currentIndex!==index));
-  }
-
   function check(){
-    const filledDrugs=drugs.map(drug=>drug.trim()).filter(Boolean);
-    if(filledDrugs.length<2) return;
-    setResult(checkRegimen(filledDrugs,INTERACTION_DB)); setChecked(true);
+    if(!d1.trim()||!d2.trim()) return;
+    setResult(checkDrug(d1,d2,INTERACTION_DB)); setChecked(true);
   }
 
-  const filledCount=drugs.map(drug=>drug.trim()).filter(Boolean).length;
+  const col = result ? sevColor(result.s) : null;
 
   return(
     <div>
       <Card style={{borderTop:`3px solid ${C.blue}`}}>
         <STitle>Check drug interaction</STitle>
-        {drugs.map((drug,index)=>(
-          <div key={index} style={{display:"grid",gridTemplateColumns:"1fr auto",gap:8,marginBottom:8}}>
-            <Inp label={`Medicine ${index+1}`} placeholder={index===0?"e.g. Flagyl":"e.g. Alcohol"}
-              value={drug} onChange={value=>updateDrug(index,value)}/>
-            {drugs.length>2&&(
-              <button type="button" onClick={()=>removeDrug(index)}
-                style={{alignSelf:"end",height:42,border:`1px solid ${C.border}`,borderRadius:8,
-                  background:C.white,color:C.red,cursor:"pointer",padding:"0 12px"}}>
-                Remove
-              </button>
-            )}
-          </div>
-        ))}
-        {drugs.length<6&&(
-          <button type="button" onClick={addDrug}
-            style={{width:"100%",padding:"9px",marginBottom:12,border:`1px dashed ${C.blue}`,
-              borderRadius:8,background:C.lBlue,color:C.blue,cursor:"pointer",fontWeight:700}}>
-            + Add another medicine
-          </button>
-        )}
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+          <Inp label="Drug 1" placeholder="e.g. Flagyl" value={d1} onChange={setD1} list="drug-suggestions"/>
+          <Inp label="Drug 2" placeholder="e.g. Alcohol" value={d2} onChange={setD2} list="drug-suggestions"/>
+        </div>
+        <datalist id="drug-suggestions">
+          {getDrugSuggestions().map(name => <option key={name} value={name}/>)}
+        </datalist>
         <Inp label="Patient condition (optional)" placeholder="e.g. malaria, TB, pregnant" value={cond} onChange={setCond}/>
         <Inp label="Your name (optional)" placeholder="e.g. Emeka Obi" value={cname} onChange={setCname}/>
-        <Btn label="Check all interactions â†’" onClick={check} disabled={filledCount<2} full/>
+        <Btn label="Check interaction â†’" onClick={check} disabled={!d1.trim()||!d2.trim()} full/>
       </Card>
 
-      {checked&&result&&(
-        <div style={{marginBottom:16}}>
-          <Card>
-            <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:12}}>
-              <STitle>Regimen summary</STitle>
-              <div style={{fontSize:12,color:C.muted}}>
-                {result.interactions.length} interaction(s) found Â· Highest risk: <strong>{result.highestSeverity}</strong>
+      {checked&&(
+        <div style={{background:col?.bg||C.lBlue,border:`1px solid ${col?.border||C.blue}`,
+          borderLeft:`4px solid ${col?.border||C.blue}`,borderRadius:"0 12px 12px 0",
+          padding:"1rem 1.25rem",marginBottom:16}}>
+          {result?(
+            <>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+                <span style={{fontSize:18}}>{sevIcon(result.s)}</span>
+                <span style={{fontWeight:700,fontSize:15,color:col.text}}>Severity: {result.s}</span>
+                <span style={{background:col.badge,color:"#fff",fontSize:11,fontWeight:600,
+                  padding:"2px 10px",borderRadius:20}}>Nigerian database</span>
               </div>
+              <div style={{fontSize:14,color:col.text,lineHeight:1.7,marginBottom:8}}>
+                <strong>Interaction:</strong><br/>{result.e}
+              </div>
+              <div style={{fontSize:14,color:col.text,lineHeight:1.7}}>
+                <strong>Recommended action:</strong><br/>{result.a}
+              </div>
+            </>
+          ):(
+            <div style={{color:C.navy,fontSize:14}}>
+              ðŸŸ¡ <strong>Not in database</strong> â€” <strong>{d1}</strong> + <strong>{d2}</strong> not found locally.
+              Ask a professional below to verify.
             </div>
-            {result.interactions.length===0&&(
-              <div style={{color:C.navy,fontSize:14}}>No combinations were found in the local database.</div>
-            )}
-            {result.interactions.map((interaction,index)=>{
-              const col=sevColor(interaction.s);
-              return(
-                <div key={`${interaction.first}-${interaction.second}-${index}`}
-                  style={{background:col.bg,border:`1px solid ${col.border}`,borderLeft:`4px solid ${col.border}`,
-                    borderRadius:"0 8px 8px 0",padding:"12px",marginBottom:8}}>
-                  <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                    <span>{sevIcon(interaction.s)}</span>
-                    <strong style={{color:col.text}}>{interaction.first} + {interaction.second}</strong>
-                    <span style={{background:col.badge,color:"#fff",fontSize:10,padding:"2px 8px",borderRadius:20}}>{interaction.s}</span>
-                  </div>
-                  <div style={{fontSize:13,color:col.text,lineHeight:1.6}}>{interaction.e}</div>
-                  <div style={{fontSize:13,color:col.text,lineHeight:1.6,marginTop:4}}>
-                    <strong>Action:</strong> {interaction.a}
-                  </div>
-                </div>
-              );
-            })}
-            {result.notFound.length>0&&(
-              <div style={{marginTop:12,padding:"10px",background:C.gray,border:`1px solid ${C.border}`,borderRadius:8}}>
-                <strong style={{fontSize:13}}>Not found does not mean safe</strong>
-                <div style={{fontSize:12,color:C.muted,lineHeight:1.6,marginTop:4}}>
-                  {result.notFound.map(pair=>`${pair.first} + ${pair.second}`).join(" Â· ")}
-                </div>
-                <div style={{fontSize:12,color:C.red,marginTop:6}}>Ask a qualified professional to verify these combinations.</div>
-              </div>
-            )}
-          </Card>
-          <div style={{marginTop:8}}>
-            <div style={{fontSize:12,color:C.muted,marginBottom:8,fontWeight:600}}>SEND TO A PROFESSIONAL:</div>
+          )}
+
+          <div style={{marginTop:16}}>
+            <div style={{fontSize:12,color:C.muted,marginBottom:8,fontWeight:600}}>
+              SEND TO A PROFESSIONAL:
+            </div>
             {PROFESSIONALS.map(p=>(
-              <ProfCard key={p.id} p={p} clientName={cname}
-                drug1={drugs.filter(drug=>drug.trim()).join(", ")} drug2="See full regimen" condition={cond}/>
+              <ProfCard key={p.id} p={p} clientName={cname} drug1={d1} drug2={d2} condition={cond}/>
             ))}
           </div>
         </div>
