@@ -1,70 +1,88 @@
-# Getting Started with Create React App
+# MCAIS Nigeria Drug Checker
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A React application that helps Nigerian users check common drug interactions, view safety guidance, and contact healthcare professionals through WhatsApp.
 
-## Available Scripts
+## Features
 
-In the project directory, you can run:
+- Brand-name resolution for common Nigerian medicines
+- Canonical interaction matching with a guarded fuzzy fallback
+- Duplicate-medicine detection
+- Browser-native drug-name autocomplete
+- Nigerian professional directory
+- Medical safety disclaimer and unknown-pair warnings
+- Environment-based configuration for professionals and payment/advertising details
 
-### `npm start`
+## Run locally
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+```bash
+npm install
+npm start
+```
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Open `http://localhost:3000`.
 
-### `npm test`
+## Tests and build
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+CI=true npm test -- --watchAll=false
+npm run build
+```
 
-### `npm run build`
+On Windows PowerShell, set the test environment variable as:
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```powershell
+$env:CI="true"
+npm test -- --watchAll=false
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Configuration
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Copy `.env.example` to `.env.local` and set the required values:
 
-### `npm run eject`
+- `REACT_APP_PROFESSIONALS`: JSON array of professional records. Example fields include `id`, `name`, `role`, `specialty`, `location`, `whatsapp`, `available`, `verified`, `rating`, `reviews`, `avatar`, and `color`.
+- `REACT_APP_ADVERT_CONTACT`: WhatsApp number for advertising or MCAIS contact links.
+- `REACT_APP_PAYSTACK_PUBLIC_KEY`: Paystack public test or live key.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Never commit real secrets or personal contact details. `.env` and local environment variants are ignored by Git.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Project structure
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```text
+src/
+  data/
+    brandMap.js
+    interactions.js
+    professionals.js
+  lib/
+    checkDrug.js
+    dbAudit.test.js
+    helpers.js
+    suggestions.js
+  App.js
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+- `data/brandMap.js` maps local brand names to canonical drug names.
+- `data/interactions.js` contains curated interaction records.
+- `lib/checkDrug.js` normalizes names and checks interactions.
+- `lib/dbAudit.test.js` protects database structure and canonical keys.
+- `lib/suggestions.js` builds browser autocomplete names.
 
-## Learn More
+## Adding an interaction
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Add one canonical entry to `src/data/interactions.js`:
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```js
+"drug-a|drug-b": {
+  s: "Moderate",
+  e: "Clinical explanation.",
+  a: "Recommended professional action.",
+}
+```
 
-### Code Splitting
+Use canonical names rather than brand names. Database tests check valid severity values, required explanations/actions, duplicate pairs, and canonical keys.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Safety limitations
 
-### Analyzing the Bundle Size
+This application is a general-information prototype, not a complete clinical decision system. Its database is hand-curated and must receive pharmacist or clinician review before real-world use.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+A result marked “Not found” does not mean safe. The app cannot account for every dose, diagnosis, allergy, pregnancy condition, kidney or liver function, or drug formulation.
