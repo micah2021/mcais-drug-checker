@@ -4,6 +4,7 @@ import { C, sevColor, sevIcon, waUrl, ts } from "./lib/helpers";
 import { checkDrug } from "./lib/checkDrug";
 import { getDrugSuggestions } from "./lib/suggestions";
 import { INTERACTION_DB } from "./data/interactions";
+import { getTranslation, LanguageSwitcher } from "./i18n/translations";
 
 // ----------------------------------------
 // CONFIGURATION - Edit this to add/remove pharmacists and doctors
@@ -162,7 +163,7 @@ function ProfCard({p,clientName,drug1,drug2,condition}){
 // ----------------------------------------
 // DRUG CHECKER TAB
 // ----------------------------------------
-function DrugTab({user}){
+function DrugTab({user,t}){
   const[d1,setD1]=useState(""); const[d2,setD2]=useState("");
   const[cond,setCond]=useState(""); const[cname,setCname]=useState(user?.name||"");
   const[result,setResult]=useState(null); const[checked,setChecked]=useState(false);
@@ -178,21 +179,21 @@ function DrugTab({user}){
     <div>
       <Card style={{background:"#FFFBEB",border:"1px solid #FDE68A",borderLeft:"4px solid #D97706",marginBottom:16}}>
         <div style={{fontSize:13,color:"#78350F",lineHeight:1.6}}>
-          <strong>Medical disclaimer:</strong> this checker provides general information only, covers a limited database, and is not a diagnosis or substitute for professional advice. “Not found” does not mean safe. Do not start or stop a medicine because of this result.
+          <strong>{t("disclaimerTitle")}</strong> {t("disclaimer")}
         </div>
       </Card>
       <Card style={{borderTop:`3px solid ${C.blue}`}}>
-        <STitle>Check drug interaction</STitle>
+        <STitle>{t("checkInteraction")}</STitle>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
-          <Inp label="Drug 1" placeholder="e.g. Flagyl" value={d1} onChange={setD1} list="drug-suggestions"/>
-          <Inp label="Drug 2" placeholder="e.g. Alcohol" value={d2} onChange={setD2} list="drug-suggestions"/>
+          <Inp label={t("drug1")} placeholder="e.g. Flagyl" value={d1} onChange={setD1} list="drug-suggestions"/>
+          <Inp label={t("drug2")} placeholder="e.g. Alcohol" value={d2} onChange={setD2} list="drug-suggestions"/>
         </div>
         <datalist id="drug-suggestions">
           {getDrugSuggestions().map(name => <option key={name} value={name}/>)}
         </datalist>
-        <Inp label="Patient condition (optional)" placeholder="e.g. malaria, TB, pregnant" value={cond} onChange={setCond}/>
+        <Inp label={t("condition")} placeholder={t("conditionPlaceholder")} value={cond} onChange={setCond}/>
         <Inp label="Your name (optional)" placeholder="e.g. Emeka Obi" value={cname} onChange={setCname}/>
-        <Btn label="Check interaction ->" onClick={check} disabled={!d1.trim()||!d2.trim()} full/>
+        <Btn label={`${t("checkButton")} ->`} onClick={check} disabled={!d1.trim()||!d2.trim()} full/>
       </Card>
 
       {checked&&(
@@ -486,7 +487,7 @@ function ReviewTab({user}){
 // ----------------------------------------
 // AUTH MODAL
 // ----------------------------------------
-function AuthModal({onClose,onLogin}){
+function AuthModal({onClose,onLogin,t}){
   const[mode,setMode]=useState("login");
   const[email,setEmail]=useState("");
   const[name,setName]=useState("");
@@ -525,16 +526,16 @@ function AuthModal({onClose,onLogin}){
               border:`1px solid ${mode===m?C.blue:C.border}`,
               background:mode===m?C.blue:C.white,
               color:mode===m?"#fff":C.muted,cursor:"pointer"}}>
-              {m==="login"?"Sign in":"Create account"}
+              {m==="login"?t("signIn"):t("createAccount")}
             </button>
           ))}
         </div>
 
-        <Inp label="Email address" placeholder="you@email.com" value={email} onChange={setEmail} type="email"/>
+        <Inp label={t("email")} placeholder="you@email.com" value={email} onChange={setEmail} type="email"/>
 
         {mode==="signup"&&<>
-          <Inp label="Full name" placeholder="Your full name" value={name} onChange={setName}/>
-          <Inp label="Phone number" placeholder="08012345678" value={phone} onChange={setPhone}/>
+          <Inp label={t("fullName")} placeholder="Your full name" value={name} onChange={setName}/>
+          <Inp label={t("phone")} placeholder="08012345678" value={phone} onChange={setPhone}/>
 
           <div style={{marginBottom:16}}>
             <label style={{fontSize:13,color:C.muted,display:"block",marginBottom:8}}>I am a:</label>
@@ -574,7 +575,7 @@ function AuthModal({onClose,onLogin}){
         </>}
 
         <Btn
-          label={mode==="login"?"Sign in ->":
+          label={mode==="login"?`${t("signIn")} ->`:
             role==="professional"?"Continue to payment - N2,000/mo ->":
             plan==="pro"?"Continue to payment - N2,000/mo ->":"Create free account ->"}
           onClick={submit} full/>
@@ -806,7 +807,7 @@ function AITab({ user }) {
 // ----------------------------------------
 // LANDING PAGE
 // ----------------------------------------
-function Landing({onStart,onSignIn}){
+function Landing({onStart,onSignIn,language,onLanguageChange,t}){
   const[scrolled,setScrolled]=useState(false);
   useEffect(()=>{
     const fn=()=>setScrolled(window.scrollY>20);
@@ -833,12 +834,13 @@ function Landing({onStart,onSignIn}){
                 letterSpacing:"0.1em",textTransform:"uppercase"}}>Powered by MCAIS</div>
             </div>
           </div>
-          <div style={{display:"flex",gap:8}}>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <LanguageSwitcher language={language} onChange={onLanguageChange} dark={!scrolled}/>
             <button onClick={onSignIn} style={{background:"transparent",color:scrolled?C.navy:"#fff",border:`1px solid ${scrolled?C.border:"rgba(255,255,255,0.45)"}`,borderRadius:8,padding:"8px 14px",fontSize:13,fontWeight:600,cursor:"pointer"}}>
-              Sign in
+              {t("signIn")}
             </button>
             <button onClick={onStart} style={{background:C.blue,color:"#fff",border:"none",borderRadius:8,padding:"8px 18px",fontSize:13,fontWeight:600,cursor:"pointer"}}>
-              Get Started Free
+              {t("getStarted")}
             </button>
           </div>
         </div>
@@ -853,7 +855,7 @@ function Landing({onStart,onSignIn}){
             borderRadius:50,padding:"6px 16px",marginBottom:24}}>
             <span style={{width:6,height:6,background:"#4ADE80",borderRadius:"50%",display:"inline-block"}}/>
             <span style={{fontSize:12,color:"#94D2FF",fontWeight:600,letterSpacing:"0.05em"}}>
-              TRUSTED BY NIGERIAN HEALTHCARE WORKERS
+              {t("trusted")}
             </span>
           </div>
           <h1 style={{fontSize:48,fontWeight:700,color:"#fff",lineHeight:1.15,
@@ -866,12 +868,12 @@ function Landing({onStart,onSignIn}){
           <div style={{display:"flex",gap:12,justifyContent:"center",flexWrap:"wrap",marginBottom:40}}>
             <button onClick={onStart} style={{background:C.blue,color:"#fff",border:"none",
               borderRadius:10,padding:"14px 32px",fontSize:16,fontWeight:700,cursor:"pointer"}}>
-              Start for free ->
+              {t("startFree")} ->
             </button>
             <button onClick={onStart} style={{background:"rgba(255,255,255,0.1)",color:"#fff",
               border:"1px solid rgba(255,255,255,0.2)",borderRadius:10,
               padding:"14px 32px",fontSize:16,fontWeight:600,cursor:"pointer"}}>
-              See professionals ->
+              {t("seeProfessionals")} ->
             </button>
           </div>
           <div style={{display:"flex",gap:32,justifyContent:"center"}}>
@@ -1010,22 +1012,28 @@ export default function App(){
   const[tab,setTab]=useState("checker");
   const[user,setUser]=useState(null);
   const[showAuth,setShowAuth]=useState(false);
+  const[language,setLanguage]=useState(()=>localStorage.getItem("mcais-language")||"en");
+  const t=(key)=>getTranslation(language,key);
+  useEffect(()=>{
+    localStorage.setItem("mcais-language",language);
+    document.documentElement.lang=language;
+  },[language]);
 
   if(page==="landing") return(
     <>
       <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
       <style>{`*{box-sizing:border-box;margin:0;padding:0}body{font-family:'DM Sans',system-ui,sans-serif}button{transition:all 0.15s;font-family:inherit}button:active{transform:scale(0.97)}a{transition:opacity 0.15s}a:hover{opacity:0.85}html{scroll-behavior:smooth}`}</style>
-      <Landing onStart={()=>setPage("app")} onSignIn={()=>setShowAuth(true)}/>
-      {showAuth&&<AuthModal onClose={()=>setShowAuth(false)} onLogin={u=>{setUser(u);setShowAuth(false);setPage("app");}}/>}
+      <Landing onStart={()=>setPage("app")} onSignIn={()=>setShowAuth(true)} language={language} onLanguageChange={setLanguage} t={t}/>
+      {showAuth&&<AuthModal onClose={()=>setShowAuth(false)} onLogin={u=>{setUser(u);setShowAuth(false);setPage("app");}} t={t}/>}
     </>
   );
 
   const TABS=[
-    {id:"checker",  label:"Drug Drug Check"},
-    {id:"ai",       label:"AI AI Health"},
-    {id:"profs",    label:"Doctors"},
-    {id:"photo",    label:"Photo Photo"},
-    {id:"reviews",  label:"★ Review"},
+    {id:"checker",  label:t("checker")},
+    {id:"ai",       label:t("aiHealth")},
+    {id:"profs",    label:t("professionals")},
+    {id:"photo",    label:t("photo")},
+    {id:"reviews",  label:t("review")},
   ];
 
   return(
@@ -1044,6 +1052,7 @@ export default function App(){
               <div style={{fontSize:9,color:"rgba(255,255,255,0.5)",letterSpacing:"0.08em",textTransform:"uppercase"}}>MCAIS</div>
             </div>
           </div>
+          <LanguageSwitcher language={language} onChange={setLanguage}/>
           {user
             ?<div style={{display:"flex",alignItems:"center",gap:8}}>
                <div style={{width:30,height:30,borderRadius:"50%",background:C.blue,
@@ -1059,7 +1068,7 @@ export default function App(){
              </div>
             :<button onClick={()=>setShowAuth(true)} style={{background:C.blue,color:"#fff",border:"none",
                borderRadius:8,padding:"7px 14px",fontSize:12,fontWeight:600,cursor:"pointer"}}>
-               Sign in / Subscribe
+               {t("signInSubscribe")}
              </button>
           }
         </div>
@@ -1096,7 +1105,7 @@ export default function App(){
           ))}
         </div>
 
-        {tab==="checker" &&<DrugTab    user={user}/>}
+        {tab==="checker" &&<DrugTab    user={user} t={t}/>}
         {tab==="ai"      &&<AITab      user={user}/>}
         {tab==="profs"   &&<ProfsTab/>}
         {tab==="photo"   &&<PhotoTab   user={user}/>}
