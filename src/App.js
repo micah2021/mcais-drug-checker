@@ -176,6 +176,11 @@ function DrugTab({user}){
 
   return(
     <div>
+      <Card style={{background:"#FFFBEB",border:"1px solid #FDE68A",borderLeft:"4px solid #D97706",marginBottom:16}}>
+        <div style={{fontSize:13,color:"#78350F",lineHeight:1.6}}>
+          <strong>Medical disclaimer:</strong> this checker provides general information only, covers a limited database, and is not a diagnosis or substitute for professional advice. “Not found” does not mean safe. Do not start or stop a medicine because of this result.
+        </div>
+      </Card>
       <Card style={{borderTop:`3px solid ${C.blue}`}}>
         <STitle>Check drug interaction</STitle>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
