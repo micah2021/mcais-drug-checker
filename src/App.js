@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import { INTERACTION_DB } from "./data/interactions";
+import { checkDrug as checkDrugPair } from "./lib/checkDrug";
 
 // ══════════════════════════════════════════════════════════════════════════
 // CONFIGURATION — Edit this to add/remove pharmacists and doctors
@@ -24,49 +26,6 @@ const PROFESSIONALS = [
   // Add more professionals here — copy the block above and change the details
 ];
 
-// ══════════════════════════════════════════════════════════════════════════
-// BRAND NAMES → GENERIC NAMES
-// ══════════════════════════════════════════════════════════════════════════
-const BRAND_MAP = {
-  flagyl:"metronidazole",coartem:"artemether",alu:"artemether",
-  lonart:"artemether",ampiclox:"ampicillin",augmentin:"amoxicillin",
-  amoxil:"amoxicillin",septrin:"cotrimoxazole",bactrim:"cotrimoxazole",
-  ciproxin:"ciprofloxacin",vibramycin:"doxycycline",rocephin:"ceftriaxone",
-  zithromax:"azithromycin",erythrocin:"erythromycin",
-  panadol:"paracetamol",hedex:"paracetamol",emzor:"paracetamol",
-  advil:"ibuprofen",brufen:"ibuprofen",nurofen:"ibuprofen",
-  voltaren:"diclofenac",cataflam:"diclofenac",feldene:"piroxicam",
-  ponstan:"mefenamic acid",tramal:"tramadol",ultram:"tramadol",
-  norvasc:"amlodipine",zestril:"lisinopril",prinivil:"lisinopril",
-  vasotec:"enalapril",cozaar:"losartan",tenormin:"atenolol",
-  inderal:"propranolol",lasix:"furosemide",aldactone:"spironolactone",
-  aldomet:"methyldopa",adalat:"nifedipine",
-  zocor:"simvastatin",lipitor:"atorvastatin",crestor:"rosuvastatin",
-  coumadin:"warfarin",aspro:"aspirin",disprin:"aspirin",plavix:"clopidogrel",
-  lanoxin:"digoxin",glucophage:"metformin",diabex:"metformin",
-  daonil:"glibenclamide",euglucon:"glibenclamide",diamicron:"gliclazide",
-  actrapid:"insulin",mixtard:"insulin",humulin:"insulin",
-  valium:"diazepam",xanax:"alprazolam",largactil:"chlorpromazine",
-  haldol:"haloperidol",epilim:"sodium valproate",tegretol:"carbamazepine",
-  phenobarb:"phenobarbitone",prozac:"fluoxetine",zoloft:"sertraline",
-  losec:"omeprazole",nexium:"esomeprazole",zantac:"ranitidine",
-  gelusil:"antacid",gaviscon:"antacid",maalox:"antacid",
-  "milk of magnesia":"antacid",buscopan:"hyoscine",maxolon:"metoclopramide",
-  piriton:"chlorphenamine",phenergan:"promethazine",clarityn:"loratadine",
-  zyrtec:"cetirizine","ferrous sulphate":"iron",feroglobin:"iron",
-  "folic acid":"folic acid","vitamin c":"vitamin c","vitamin d":"vitamin d",
-  "black seed":"nigella sativa","black seed oil":"nigella sativa",
-  garlic:"garlic",ginger:"ginger",turmeric:"curcumin",
-  moringa:"moringa oleifera","bitter leaf":"vernonia amygdalina",
-  agbo:"herbal mixture","yoyo bitters":"herbal bitters",
-  beer:"alcohol",stout:"alcohol","palm wine":"alcohol",
-  ogogoro:"alcohol","kai kai":"alcohol",schnapps:"alcohol",
-  wine:"alcohol",spirit:"alcohol",
-};
-
-// ══════════════════════════════════════════════════════════════════════════
-// DRUG INTERACTION DATABASE — 150+ combinations
-// ══════════════════════════════════════════════════════════════════════════
 const DB = {
   "metronidazole|alcohol":       {s:"Severe",   e:"Causes severe disulfiram-like reaction — violent nausea, vomiting, flushing, rapid heartbeat. Very common in Nigeria.",       a:"Avoid ALL alcohol (beer, stout, palm wine, ogogoro) during treatment AND 48 hours after last dose."},
   "flagyl|alcohol":              {s:"Severe",   e:"Flagyl is Metronidazole. Causes severe reaction with alcohol.",                                                                a:"Avoid ALL alcohol during Flagyl treatment and 48 hours after."},
@@ -140,23 +99,6 @@ const DB = {
   "calcium|vitamin d":           {s:"None",     e:"Classic combination — Vitamin D essential for calcium absorption. Beneficial.",                                                a:"Safe and recommended. Standard bone health combination."},
   "amlodipine|vernonia amygdalina":{s:"Low",    e:"Bitter leaf may have mild BP-lowering effects that could enhance amlodipine.",                                                a:"Monitor blood pressure. Generally safe in food amounts."},
 };
-
-function norm(name) {
-  const n = name.toLowerCase().trim().replace(/\s*\d+\s*(mg|ml|g|mcg|tab|caps?|syrup)?/gi,"").trim();
-  return BRAND_MAP[n] || BRAND_MAP[name.toLowerCase().trim()] || n;
-}
-
-function checkDrug(d1, d2) {
-  const n1 = norm(d1), n2 = norm(d2);
-  const r = DB[`${n1}|${n2}`] || DB[`${n2}|${n1}`];
-  if (r) return r;
-  for (const [k,v] of Object.entries(DB)) {
-    const [k1,k2] = k.split("|");
-    if ((n1.includes(k1)||k1.includes(n1))&&(n2.includes(k2)||k2.includes(n2))) return v;
-    if ((n1.includes(k2)||k2.includes(n1))&&(n2.includes(k1)||k1.includes(n2))) return v;
-  }
-  return null;
-}
 
 // ══════════════════════════════════════════════════════════════════════════
 // COLOURS & HELPERS
@@ -333,7 +275,7 @@ function DrugTab({user}){
 
   function check(){
     if(!d1.trim()||!d2.trim()) return;
-    setResult(checkDrug(d1,d2)); setChecked(true);
+    setResult(checkDrugPair(d1,d2,INTERACTION_DB)); setChecked(true);
   }
 
   function buildMsg(){
