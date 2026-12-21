@@ -28,6 +28,16 @@ CI=true npm test -- --watchAll=false
 npm run build
 ```
 
+To install dependencies, run the tests, create the production build, and package all
+required deliverable files, execute:
+
+```bash
+./fix-and-package.sh
+```
+
+The script creates `Deliverables.zip` at the project root. Upload that zip directly;
+its files are placed at the archive root rather than inside a project subfolder.
+
 On Windows PowerShell, set the test environment variable as:
 
 ```powershell
